@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='11';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='12';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -110,12 +110,21 @@ function quoteRows(){
   }
   return base;
 }
-function quote(){
-  const r=quoteRows(),f=$('qFor').value.trim();
-  $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:'Pick a job site above, then check the parts you want quoted.';
-  if(!r.length){$('qText').value='';return}
-  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`;
+const sendQty=new Map();
+const rowKey=p=>$('qMerge').value==='1'?(p.pn||'')+'|'+(p.unit||''):p.id;
+function sendRows(){return quoteRows().map(p=>({...p,qty:sendQty.has(rowKey(p))?sendQty.get(rowKey(p)):p.qty}))}
+function quoteText(){
+  const r=sendRows();
+  $('qText').value=r.length?r.map((p,i)=>`${i+1}. ${p.pn} \u2014 Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`:'';
 }
+function quote(){
+  const r=sendRows();
+  $('qInfo').textContent=sel.size?`${sel.size} checked part${sel.size>1?'s':''} \u2014 set the quantity to send for each one below.`:'Pick a job site above, then check the parts you want quoted.';
+  $('qList').innerHTML=r.map(p=>{const k=rowKey(p),q=+p.qty;const nums=[];for(let i=1;i<=100;i++)nums.push(i);if(!nums.includes(q))nums.unshift(q);
+    return `<div class="qrow"><span class="qpn">${esc(p.pn)}</span><label>Qty <select data-k="${esc(k)}" aria-label="Quantity to send for ${esc(p.pn)}">${nums.map(n=>`<option${n===q?' selected':''}>${n}</option>`).join('')}</select>${p.unit&&p.unit!=='ea'?' '+esc(p.unit):''}</label></div>`}).join('');
+  quoteText();
+}
+$('qList').addEventListener('change',e=>{const s=e.target.closest('select[data-k]');if(!s)return;sendQty.set(s.dataset.k,+s.value);quoteText()});
 function fill(p){
   editId=p?p.id:null;
   $('pn').value=p?.pn||'';$('desc').value=p?.desc||'';$('qty').value=p?.qty??1;$('unit').value=p?.unit||'ea';
@@ -158,7 +167,7 @@ $('copyBtn').addEventListener('click',async()=>{
   catch{$('qText').select();$('qMsg').textContent='Press Ctrl/Cmd+C to copy the selected text.'}
 });
 $('csvBtn').addEventListener('click',async()=>{
-  const r=quoteRows();if(!r.length){$('qMsg').textContent='No parts in the list yet.';return}
+  const r=sendRows();if(!r.length){$('qMsg').textContent='No parts in the list yet.';return}
   const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv=[['Product #','Qty'],...r.map(p=>[p.pn,p.qty+(p.unit&&p.unit!=='ea'?' '+p.unit:'')])].map(a=>a.map(c).join(',')).join('\r\n');
   const name='quote-request-'+($('qFor').value.trim().replace(/[^a-z0-9]+/gi,'-').toLowerCase()||today())+'.csv';

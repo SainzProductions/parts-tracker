@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#141414);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdad3,#333);--y:#fb4f14;--blk:#141414;--red:#c8321e}
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#001a35);--card:light-dark(#fff,#0a2e57);--ink:light-dark(#002244,#f2f2f2);--mut:light-dark(#4f5d6e,#a9b8cc);--line:light-dark(#d5dae2,#1d4470);--y:#fb4f14;--blk:#002244;--red:#c8321e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -113,7 +113,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.pn{font-weight:600;white-space:nowrap}
 td.num{text-align:right;white-space:nowrap}
 .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;background:var(--line)}
-.tag.Ordered{background:#ffe7a1;color:#141414}.tag.Received{background:#cfe3ff;color:#141414}.tag.Installed{background:#d4ecd9;color:#141414}.tag.Needs{background:#ffd6cf;color:#141414}
+.tag.Ordered{background:#ffe7a1;color:#002244}.tag.Received{background:#cfe3ff;color:#002244}.tag.Installed{background:#d4ecd9;color:#002244}.tag.Needs{background:#ffd6cf;color:#002244}
 .act{display:flex;gap:6px}
 .act button{min-height:36px;padding:4px 10px;font-size:14px;font-weight:500}
 input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--blk)}
@@ -136,11 +136,16 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
 </section>
 
 <style>
-.quote{background:var(--blk);color:#f2f2f2;border-color:var(--blk)}
+.quote{background:var(--blk);color:#f2f2f2;border-color:var(--y)}
 .quote h2{color:var(--y)}
-.quote textarea{background:#262626;border-color:#3a3a3a;color:#f2f2f2;font:14px/1.5 ui-monospace,Menlo,monospace;min-height:220px;resize:vertical}
+.quote textarea{background:#0a2e57;border-color:#1d4470;color:#f2f2f2;font:14px/1.5 ui-monospace,Menlo,monospace;min-height:220px;resize:vertical}
 .quote .hint{color:#bbb}
-.quote button.ghost{color:#f2f2f2;border-color:#555}
+.quote button.ghost{color:#f2f2f2;border-color:#3d6491}
+.qlist{display:grid;gap:8px;margin:0 0 12px}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:2px solid #1d4470;border-radius:8px;background:#0a2e57}
+.qrow .qpn{font-weight:600;overflow-wrap:anywhere}
+.qrow label{display:flex;align-items:center;gap:8px;font-size:14px;color:#f2f2f2;white-space:nowrap}
+.qrow select{width:auto;min-width:84px;margin:0;background:#002244;border-color:#3d6491;color:#f2f2f2}
 </style>
 <section class="card quote" aria-labelledby="qH">
   <h2 id="qH">Send to your parts guy</h2>
@@ -149,6 +154,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
     <label>Quote for (client / job)<input id="qFor" placeholder="e.g. Johnson remodel"></label>
     <label>Combine same product #<select id="qMerge"><option value="1">Yes – add up quantities</option><option value="0">No – list every order</option></select></label>
   </div>
+  <div class="qlist" id="qList"></div>
   <textarea id="qText" readonly aria-label="Quote request text"></textarea>
   <div class="row">
     <button type="button" id="emailBtn">Email</button>
@@ -162,7 +168,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
