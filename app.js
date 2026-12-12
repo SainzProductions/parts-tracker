@@ -113,7 +113,7 @@ function quote(){
   const r=quoteRows(),f=$('qFor').value.trim();
   $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:`Showing everything that matches your filters (${r.length} line${r.length===1?'':'s'}). Check boxes above to pick specific parts.`;
   if(!r.length){$('qText').value='';return}
-  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease send pricing and availability. Thanks!`;
+  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`;
 }
 function fill(p){
   editId=p?p.id:null;
@@ -123,7 +123,7 @@ function fill(p){
 }
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`;
+  const p={id:editId,pn:$('pn').value.trim(),desc:$('desc').value.trim(),qty:$('qty').value,unit:$('unit').value,loc:$('loc').value.trim(),date:$('date').value,status:$('status').value,notes:$('notes').value.trim()};
   const wasEdit=!!editId;$('saveBtn').disabled=true;
   try{await put(p);$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
   catch(err){$('saveMsg').textContent='Could not save – '+(err?.message||'try again')}
