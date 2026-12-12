@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='7';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='8';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -123,7 +123,7 @@ function fill(p){
 }
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const p={id:editId,pn:$('pn').value.trim(),desc:$('desc').value.trim(),qty:$('qty').value,unit:$('unit').value,loc:$('loc').value.trim(),date:$('date').value,status:$('status').value,notes:$('notes').value.trim()};
+  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`;
   const wasEdit=!!editId;$('saveBtn').disabled=true;
   try{await put(p);$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
   catch(err){$('saveMsg').textContent='Could not save – '+(err?.message||'try again')}
