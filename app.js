@@ -113,7 +113,7 @@ function quote(){
   const r=quoteRows(),f=$('qFor').value.trim();
   $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:`Showing everything that matches your filters (${r.length} line${r.length===1?'':'s'}). Check boxes above to pick specific parts.`;
   if(!r.length){$('qText').value='';return}
-  $('qText').value=`Quote request${f?' – '+f:''} (${fmtDate(today())})\n\n`+r.map((p,i)=>`${i+1}. ${p.pn} – ${p.desc||'(no equipment listed)'}\n   Qty: ${p.qty} ${p.unit}${p.loc?'   |   Job: '+p.loc:''}`).join('\n')+`\n\nTotal lines: ${r.length}\nPlease send pricing and availability. Thanks!`;
+  $('qText').value=`Quote request${f?' – '+f:''} (${fmtDate(today())})\n\n`+r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease send pricing and availability. Thanks!`;
 }
 function fill(p){
   editId=p?p.id:null;
@@ -159,7 +159,7 @@ $('copyBtn').addEventListener('click',async()=>{
 $('csvBtn').addEventListener('click',async()=>{
   const r=quoteRows();if(!r.length){$('qMsg').textContent='No parts in the list yet.';return}
   const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv=[['Product #','Equipment','Qty','Unit','Job site','Date ordered','Status','Notes'],...r.map(p=>[p.pn,p.desc,p.qty,p.unit,p.loc,p.date,p.status,p.notes])].map(a=>a.map(c).join(',')).join('\r\n');
+  const csv=[['Product #','Qty'],...r.map(p=>[p.pn,p.qty+(p.unit&&p.unit!=='ea'?' '+p.unit:'')])].map(a=>a.map(c).join(',')).join('\r\n');
   const name='quote-request-'+($('qFor').value.trim().replace(/[^a-z0-9]+/gi,'-').toLowerCase()||today())+'.csv';
   const file=new File([csv],name,{type:'text/csv'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
