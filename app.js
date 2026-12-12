@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='17';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='18';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -183,7 +183,7 @@ $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const p={id:editId,pn:$('pn').value.trim(),desc:$('desc').value.trim(),qty:$('qty').value,unit:$('unit').value,loc:$('loc').value.trim(),date:$('date').value,status:$('status').value,notes:$('notes').value.trim()};
   const wasEdit=!!editId;$('saveBtn').disabled=true;
-  try{await put(p);$('fLoc').value=p.loc;render();$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
+  try{await put(p);$('fLoc').value=p.loc;render();$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('desc').focus()}
   catch(err){$('saveMsg').textContent='Could not save – '+(err?.message||'try again')}
   finally{$('saveBtn').disabled=false;setTimeout(()=>$('saveMsg').textContent='',3000)}
 });
@@ -193,7 +193,7 @@ let pendingDel=null;
 $('tb').addEventListener('click',async e=>{
   const t=e.target.closest('button,input');if(!t)return;
   if(t.dataset.s){t.checked?sel.add(t.dataset.s):sel.delete(t.dataset.s);$('all').checked=filtered().every(p=>sel.has(p.id));quote()}
-  else if(t.dataset.e){fill(parts.find(p=>p.id===t.dataset.e));$('f').scrollIntoView({behavior:'smooth'});$('pn').focus({preventScroll:true})}
+  else if(t.dataset.e){fill(parts.find(p=>p.id===t.dataset.e));$('f').scrollIntoView({behavior:'smooth'});$('loc').focus({preventScroll:true})}
   else if(t.dataset.d){
     if(pendingDel!==t.dataset.d){pendingDel=t.dataset.d;t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';setTimeout(()=>{if(pendingDel===t.dataset.d){pendingDel=null;t.textContent='Delete';t.style.cssText=''}},4000);return}
     pendingDel=null;sel.delete(t.dataset.d);try{await del(t.dataset.d)}catch{t.textContent='Failed'}

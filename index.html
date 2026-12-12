@@ -86,11 +86,11 @@ label input,label select,label textarea{margin-top:4px}
   <h2 id="addH">Add a part order</h2>
   <form id="f" autocomplete="off">
     <div class="grid">
+      <label>Job site / location used *<input id="loc" list="locList" required placeholder="e.g. 412 Main St – kitchen"></label>
+      <label class="wide">Equipment<input id="desc" placeholder="What equipment is it?"></label>
       <label>Product # *<input id="pn" list="pnList" required placeholder="e.g. 2x4-8-SPF"></label>
-      <label class="wide" style="grid-column:span 2">Equipment<input id="desc" placeholder="What equipment is it?"></label>
       <label hidden>Quantity<input id="qty" type="number" min="0" step="any" value="1"></label>
       <label hidden>Unit<select id="unit"><option>ea</option><option>box</option><option>bag</option><option>ft</option><option>roll</option><option>sheet</option><option>gal</option><option>lb</option><option>case</option></select></label>
-      <label>Job site / location used *<input id="loc" list="locList" required placeholder="e.g. 412 Main St – kitchen"></label>
       <label hidden>Date ordered<input id="date" type="date"></label>
       <label hidden>Status<select id="status"><option>Ordered</option><option>Received</option><option>Installed</option><option>Needs quote</option></select></label>
       <label class="wide">Notes<input id="notes" placeholder="Supplier, PO #, color, anything else"></label>
@@ -195,7 +195,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
