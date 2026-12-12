@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='15';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='16';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -76,38 +76,27 @@ async function loadCO(){
 function eqFor(pn){const m=parts.filter(p=>p.pn===pn).sort((a,b)=>b.created-a.created)[0];return m?.desc||''}
 function orderText(o){return(o.items||[]).map((i,n)=>`${n+1}. ${i.pn} — Qty: ${i.qty}`).join('\n')+`\n\nPlease quote with availability. Thanks`}
 function renderCO(){
-  const locs=uniq('loc'),picked=new Set([...document.querySelectorAll('#cSites input:checked')].map(i=>i.value));
-  $('cSites').innerHTML=locs.length?locs.map(l=>`<label><input type="checkbox" value="${esc(l)}"${picked.has(l)?' checked':''}>${esc(l)}</label>`).join(''):'<span class="hint">Add parts with a job site first.</span>';
-  const act=customers.filter(c=>c.active).sort((a,b)=>a.name.localeCompare(b.name));
-  if(!act.some(c=>c.id===cSel))cSel='';
-  $('cPickL').hidden=!act.length;
-  $('cPick').innerHTML=`<option value="">Select a customer (${act.length})</option>`+act.map(c=>`<option value="${esc(c.id)}"${c.id===cSel?' selected':''}>${esc(c.name)}</option>`).join('');
-  const c=act.find(x=>x.id===cSel);
-  $('cList').innerHTML=!act.length?'<p class="hint">No customers yet.</p>':c?`<div class="cust"><h3>${esc(c.name)}<span class="act"><button type="button" class="ghost" data-cc="${esc(c.id)}">Copy link</button><button type="button" class="ghost" data-cr="${esc(c.id)}">Remove</button></span></h3>
-    <span class="sites">Job sites: ${esc((c.sites||[]).join(', ')||'none')}</span><span class="link">${esc(ORDER_URL+c.token)}</span></div>`:'';
+  const locs=uniq('loc');
+  if(cSel&&!locs.includes(cSel))cSel='';
+  $('cPick').innerHTML=`<option value="">Select a job site (${locs.length})</option>`+locs.map(l=>`<option${l===cSel?' selected':''}>${esc(l)}</option>`).join('');
+  const c=linkFor(cSel);
+  $('cList').innerHTML=!locs.length?'<p class="hint">Add parts with a job site first.</p>':!cSel?'':c?`<div class="cust"><h3>${esc(cSel)}<span class="act"><button type="button" class="ghost" data-cc="${esc(c.id)}">Copy link</button><button type="button" class="ghost" data-cr="${esc(c.id)}">Turn off link</button></span></h3>
+    <span class="link">${esc(ORDER_URL+c.token)}</span></div>`:`<div class="cust"><h3>${esc(cSel)}</h3><span class="sites">No order link yet.</span><div class="act"><button type="button" data-cn="1">Create order link</button></div></div>`;
   const n=orders.filter(o=>o.status==='New').length;$('oNew').hidden=!n;$('oNew').textContent=n;
   $('oList').innerHTML=orders.map(o=>`<div class="ord ${esc(o.status)}"><h3>${esc(o.customer_name)} <span class="badge ${esc(o.status)}">${esc(o.status)}</span></h3>
     <span class="when">${esc(new Date(o.created_at).toLocaleString([], {month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit'}))}</span>
     <ol>${(o.items||[]).map(i=>`<li><b>${esc(i.pn)}</b> — Qty: ${esc(i.qty)}${eqFor(i.pn)?` <span class="hint">(${esc(eqFor(i.pn))})</span>`:''}</li>`).join('')}</ol>
     <div class="act"><button type="button" data-oe="${esc(o.id)}">Email to supplier</button>${o.status==='New'?`<button type="button" class="ghost" data-oh="${esc(o.id)}">Mark handled</button>`:''}<button type="button" class="ghost" data-od="${esc(o.id)}">Delete</button></div></div>`).join('')||'<p class="hint">No orders yet.</p>';
 }
-$('cf').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=$('cName').value.trim(),sites=[...document.querySelectorAll('#cSites input:checked')].map(i=>i.value);
-  if(!name)return;if(!sites.length){$('cMsg').textContent='Pick at least one job site.';return}
-  $('cBtn').disabled=true;
-  const{data:nc,error}=await sb.from('customers').insert({name,sites}).select('id').single();
-  $('cBtn').disabled=false;
-  if(error){$('cMsg').textContent='Could not add – '+error.message;return}
-  $('cName').value='';for(const i of document.querySelectorAll('#cSites input'))i.checked=false;
-  cSel=nc.id;$('cMsg').textContent='Added. Copy the link below and send it to them.';setTimeout(()=>$('cMsg').textContent='',4000);
-  await loadCO();
-});
+function linkFor(site){return site?customers.find(c=>c.active&&c.name===site&&(c.sites||[]).length===1&&c.sites[0]===site):null}
 let pendingC=null,pendingO=null;
-function arm(t,key,set){t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';set(key);setTimeout(()=>{t.textContent=t.dataset.cr?'Remove':'Delete';t.style.cssText='';set(null)},4000)}
+function arm(t,key,set){t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';set(key);setTimeout(()=>{t.textContent=t.dataset.cr?'Turn off link':'Delete';t.style.cssText='';set(null)},4000)}
 $('cPick').addEventListener('change',e=>{cSel=e.target.value;renderCO()});
 $('cList').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cn){t.disabled=true;const site=cSel;const{error}=await sb.from('customers').insert({name:site,sites:[site]});
+    if(error){$('cMsg').textContent='Could not create link – '+error.message;t.disabled=false;return}
+    await loadCO();return}
   const c=customers.find(x=>x.id===(t.dataset.cc||t.dataset.cr));if(!c)return;
   if(t.dataset.cc){const url=ORDER_URL+c.token;
     try{await navigator.clipboard.writeText(url);t.textContent='Copied!'}catch{prompt('Copy this link:',url)}
