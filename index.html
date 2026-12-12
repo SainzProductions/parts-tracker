@@ -165,10 +165,40 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
   </div>
   <p class="hint">Paste the copied text into a text or email to your parts guy. The spreadsheet opens in Excel or Google Sheets.</p>
 </section>
+<style>
+.ord,.cust{border:2px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0;display:grid;gap:6px}
+.ord.New{border-color:var(--y)}
+.ord h3,.cust h3{margin:0;font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.ord ol{margin:0;padding-left:22px}
+.ord .when,.cust .sites{color:var(--mut);font-size:14px}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--y);color:var(--blk)}
+.badge.Handled{background:var(--line);color:var(--ink)}
+.link{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--mut)}
+.sitepick{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 12px}
+.sitepick label{display:flex;align-items:center;gap:8px;font-weight:500}
+.sitepick input{width:22px;height:22px;min-height:0;margin:0}
+.newcount{background:var(--y);color:var(--blk);border-radius:999px;padding:0 9px;font-size:16px;vertical-align:middle;margin-left:6px}
+</style>
+<section class="card" aria-labelledby="oH">
+  <h2 id="oH">Incoming orders<span class="newcount" id="oNew" hidden></span></h2>
+  <p class="hint">Orders your customers send from their order links show up here.</p>
+  <div id="oList"></div>
+  <span id="oMsg" role="status"></span>
+</section>
+<section class="card" aria-labelledby="cH">
+  <h2 id="cH">Customers</h2>
+  <p class="hint">Give a customer a private order link. They only see the parts for the job sites you pick, and can only choose quantities and send the order to you.</p>
+  <form id="cf" autocomplete="off">
+    <label>Customer name<input id="cName" required maxlength="80" placeholder="e.g. Platte Valley crew"></label>
+    <div class="sitepick" id="cSites" role="group" aria-label="Job sites this customer can order from"></div>
+    <div class="row"><button type="submit" id="cBtn">Add customer</button><span id="cMsg" role="status"></span></div>
+  </form>
+  <div id="cList"></div>
+</section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

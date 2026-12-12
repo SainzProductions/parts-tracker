@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='13';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='14';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -63,7 +63,60 @@ async function load(){
   const{data,error}=await sb.from('parts').select('*').order('ordered',{ascending:false});
   if(error){$('tb').innerHTML=`<tr><td colspan="9" class="empty">Could not load your parts: ${esc(error.message)}</td></tr>`;return}
   parts=data.map(fromRow);render();
+  loadCO();
 }
+/* ---------- customers & incoming orders ---------- */
+let customers=[],orders=[];
+const ORDER_URL=location.origin+location.pathname.replace(/[^/]*$/,'')+'order.html?c=';
+async function loadCO(){
+  const[c,o]=await Promise.all([sb.from('customers').select('*').order('created_at',{ascending:true}),sb.from('orders').select('*').order('created_at',{ascending:false}).limit(200)]);
+  if(!c.error)customers=c.data;if(!o.error)orders=o.data;
+  renderCO();
+}
+function eqFor(pn){const m=parts.filter(p=>p.pn===pn).sort((a,b)=>b.created-a.created)[0];return m?.desc||''}
+function orderText(o){return(o.items||[]).map((i,n)=>`${n+1}. ${i.pn} — Qty: ${i.qty}`).join('\n')+`\n\nPlease quote with availability. Thanks`}
+function renderCO(){
+  const locs=uniq('loc'),picked=new Set([...document.querySelectorAll('#cSites input:checked')].map(i=>i.value));
+  $('cSites').innerHTML=locs.length?locs.map(l=>`<label><input type="checkbox" value="${esc(l)}"${picked.has(l)?' checked':''}>${esc(l)}</label>`).join(''):'<span class="hint">Add parts with a job site first.</span>';
+  $('cList').innerHTML=customers.filter(c=>c.active).map(c=>`<div class="cust"><h3>${esc(c.name)}<span class="act"><button type="button" class="ghost" data-cc="${esc(c.id)}">Copy link</button><button type="button" class="ghost" data-cr="${esc(c.id)}">Remove</button></span></h3>
+    <span class="sites">Job sites: ${esc((c.sites||[]).join(', ')||'none')}</span><span class="link">${esc(ORDER_URL+c.token)}</span></div>`).join('')||'<p class="hint">No customers yet.</p>';
+  const n=orders.filter(o=>o.status==='New').length;$('oNew').hidden=!n;$('oNew').textContent=n;
+  $('oList').innerHTML=orders.map(o=>`<div class="ord ${esc(o.status)}"><h3>${esc(o.customer_name)} <span class="badge ${esc(o.status)}">${esc(o.status)}</span></h3>
+    <span class="when">${esc(new Date(o.created_at).toLocaleString([], {month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit'}))}</span>
+    <ol>${(o.items||[]).map(i=>`<li><b>${esc(i.pn)}</b> — Qty: ${esc(i.qty)}${eqFor(i.pn)?` <span class="hint">(${esc(eqFor(i.pn))})</span>`:''}</li>`).join('')}</ol>
+    <div class="act"><button type="button" data-oe="${esc(o.id)}">Email to supplier</button>${o.status==='New'?`<button type="button" class="ghost" data-oh="${esc(o.id)}">Mark handled</button>`:''}<button type="button" class="ghost" data-od="${esc(o.id)}">Delete</button></div></div>`).join('')||'<p class="hint">No orders yet.</p>';
+}
+$('cf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('cName').value.trim(),sites=[...document.querySelectorAll('#cSites input:checked')].map(i=>i.value);
+  if(!name)return;if(!sites.length){$('cMsg').textContent='Pick at least one job site.';return}
+  $('cBtn').disabled=true;
+  const{error}=await sb.from('customers').insert({name,sites});
+  $('cBtn').disabled=false;
+  if(error){$('cMsg').textContent='Could not add – '+error.message;return}
+  $('cName').value='';for(const i of document.querySelectorAll('#cSites input'))i.checked=false;
+  $('cMsg').textContent='Added. Copy the link below and send it to them.';setTimeout(()=>$('cMsg').textContent='',4000);
+  await loadCO();
+});
+let pendingC=null,pendingO=null;
+function arm(t,key,set){t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';set(key);setTimeout(()=>{t.textContent=t.dataset.cr?'Remove':'Delete';t.style.cssText='';set(null)},4000)}
+$('cList').addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const c=customers.find(x=>x.id===(t.dataset.cc||t.dataset.cr));if(!c)return;
+  if(t.dataset.cc){const url=ORDER_URL+c.token;
+    try{await navigator.clipboard.writeText(url);t.textContent='Copied!'}catch{prompt('Copy this link:',url)}
+    setTimeout(()=>t.textContent='Copy link',2000)}
+  else{if(pendingC!==c.id){arm(t,c.id,v=>pendingC=v);return}
+    pendingC=null;const{error}=await sb.from('customers').update({active:false}).eq('id',c.id);if(!error)await loadCO()}
+});
+$('oList').addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const o=orders.find(x=>x.id===(t.dataset.oe||t.dataset.oh||t.dataset.od));if(!o)return;
+  if(t.dataset.oe){location.href='mailto:?subject='+encodeURIComponent(o.customer_name)+'&body='+encodeURIComponent(orderText(o))}
+  else if(t.dataset.oh){const{error}=await sb.from('orders').update({status:'Handled'}).eq('id',o.id);if(error)$('oMsg').textContent=error.message;else await loadCO()}
+  else{if(pendingO!==o.id){arm(t,o.id,v=>pendingO=v);return}
+    pendingO=null;const{error}=await sb.from('orders').delete().eq('id',o.id);if(error)$('oMsg').textContent=error.message;else await loadCO()}
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 async function put(p){
   const row={pn:p.pn,equipment:p.desc||null,qty:+p.qty||0,unit:p.unit,loc:p.loc,ordered:p.date||null,status:p.status,notes:p.notes||null};
