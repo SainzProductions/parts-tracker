@@ -113,7 +113,7 @@ function quote(){
   const r=quoteRows(),f=$('qFor').value.trim();
   $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:`Showing everything that matches your filters (${r.length} line${r.length===1?'':'s'}). Check boxes above to pick specific parts.`;
   if(!r.length){$('qText').value='';return}
-  $('qText').value=`Quote request${f?' – '+f:''} (${fmtDate(today())})\n\n`+r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease send pricing and availability. Thanks!`;
+  $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease send pricing and availability. Thanks!`;
 }
 function fill(p){
   editId=p?p.id:null;
@@ -149,7 +149,7 @@ for(const id of['qFor','qMerge'])$(id).addEventListener('input',quote);
 if(navigator.share)$('shareBtn').hidden=false;
 $('shareBtn').addEventListener('click',async()=>{
   const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to send yet.';return}
-  try{await navigator.share({title:'Quote request',text:t})}catch{}
+  try{await navigator.share({title:$('qFor').value.trim()||'Quote request',text:t})}catch{}
 });
 $('copyBtn').addEventListener('click',async()=>{
   const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to copy yet.';return}
