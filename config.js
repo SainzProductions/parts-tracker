@@ -3,5 +3,5 @@
 // row-level security rules in setup.sql, so each person only sees their own parts.
 window.APP_CONFIG = {
   SUPABASE_URL: "https://nowrgmzsaxbxnypcpffs.supabase.co",
-  SUPABASE_ANON_KEY: "PASTE_PUBLISHABLE_KEY_HERE"
+  SUPABASE_ANON_KEY: "sb_publishable_hjonAgIH0AwPX64o12tFZg_rfyqkkdB"
 };
