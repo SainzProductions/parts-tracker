@@ -1,0 +1,169 @@
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
+const cfg=window.APP_CONFIG||{};
+let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
+
+/* ---------- setup / auth ---------- */
+function show(which){$('auth').hidden=which!=='auth';$('app').hidden=which!=='app';$('who').hidden=which!=='app'}
+function aMsg(t,err){$('aMsg').textContent=t;$('aMsg').className=err?'err':''}
+if(!window.supabase||!cfg.SUPABASE_URL||cfg.SUPABASE_URL.startsWith('PASTE')){
+  show('auth');$('af').hidden=true;$('aTitle').textContent='Almost ready';
+  $('aSub').textContent='This app isn\'t connected to its database yet. Add the Supabase URL and key to config.js.';
+}else{
+  sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){show('auth');setMode('reset');return}
+    const u=session?.user||null;
+    if(u&&(!user||u.id!==user.id)){user=u;$('whoEmail').textContent=u.email;show('app');load()}
+    else if(!u){user=null;parts=[];show('auth');setMode('in')}
+  });
+}
+function setMode(m){
+  signup=m==='up';
+  $('aTitle').textContent=m==='up'?'Create your account':m==='reset'?'Set a new password':'Sign in';
+  $('aBtn').textContent=m==='up'?'Create account':m==='reset'?'Save new password':'Sign in';
+  $('aSwap').textContent=m==='up'?'Already have an account? Sign in':'New here? Create an account';
+  $('aEmail').parentElement.hidden=m==='reset';$('aEmail').required=m!=='reset';
+  $('aSwap').hidden=$('aReset').hidden=m==='reset';
+  $('aPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('af').dataset.mode=m;aMsg('');
+}
+$('aSwap').addEventListener('click',()=>setMode(signup?'in':'up'));
+$('af').addEventListener('submit',async e=>{
+  e.preventDefault();const email=$('aEmail').value.trim(),password=$('aPass').value,m=$('af').dataset.mode||'in';
+  $('aBtn').disabled=true;aMsg('');
+  try{
+    if(m==='up'){
+      const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      if(!data.session)aMsg('Check your email and tap the confirmation link, then sign in here.');
+    }else if(m==='reset'){
+      const{error}=await sb.auth.updateUser({password});if(error)throw error;
+      location.replace(location.pathname)
+    }else{
+      const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+    }
+  }catch(err){aMsg(err.message||'Something went wrong.',true)}
+  finally{$('aBtn').disabled=false}
+});
+$('aReset').addEventListener('click',async()=>{
+  const email=$('aEmail').value.trim();if(!email){aMsg('Type your email above first.',true);return}
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  aMsg(error?error.message:'Check your email for a reset link.',!!error);
+});
+$('signOut').addEventListener('click',()=>sb.auth.signOut());
+
+/* ---------- data ---------- */
+const fromRow=r=>({id:r.id,pn:r.pn,desc:r.equipment||'',qty:r.qty,unit:r.unit||'ea',loc:r.loc,date:r.ordered||'',status:r.status||'Ordered',notes:r.notes||'',created:Date.parse(r.created_at)||0});
+async function load(){
+  if(!user)return;
+  const{data,error}=await sb.from('parts').select('*').order('ordered',{ascending:false});
+  if(error){$('tb').innerHTML=`<tr><td colspan="9" class="empty">Could not load your parts: ${esc(error.message)}</td></tr>`;return}
+  parts=data.map(fromRow);render();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+async function put(p){
+  const row={pn:p.pn,equipment:p.desc||null,qty:+p.qty||0,unit:p.unit,loc:p.loc,ordered:p.date||null,status:p.status,notes:p.notes||null};
+  const q=p.id?sb.from('parts').update(row).eq('id',p.id):sb.from('parts').insert(row);
+  const{error}=await q;if(error)throw error;await load();
+}
+async function del(id){const{error}=await sb.from('parts').delete().eq('id',id);if(error)throw error;await load()}
+
+/* ---------- table & quote ---------- */
+$('date').value=today();
+function filtered(){
+  const q=$('q').value.trim().toLowerCase(),l=$('fLoc').value,st=$('fStatus').value;
+  return parts.filter(p=>(!l||p.loc===l)&&(!st||p.status===st)&&(!q||[p.pn,p.desc,p.notes,p.loc].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+}
+function uniq(k){return[...new Set(parts.map(p=>p[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function render(){
+  const locs=uniq('loc'),pns=uniq('pn');
+  $('sOrders').textContent=parts.length;$('sParts').textContent=pns.length;$('sJobs').textContent=locs.length;
+  $('pnList').innerHTML=pns.map(v=>`<option value="${esc(v)}">`).join('');
+  $('locList').innerHTML=locs.map(v=>`<option value="${esc(v)}">`).join('');
+  const cur=$('fLoc').value;
+  $('fLoc').innerHTML='<option value="">All job sites</option>'+locs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
+  for(const id of [...sel]) if(!parts.some(p=>p.id===id)) sel.delete(id);
+  const rows=filtered();
+  $('tb').innerHTML=rows.length?rows.map(p=>`<tr>
+    <td data-l="Select"><input type="checkbox" data-s="${esc(p.id)}"${sel.has(p.id)?' checked':''} aria-label="Select ${esc(p.pn)}"></td>
+    <td class="pn" data-l="Product #">${esc(p.pn)}</td><td data-l="Equipment">${esc(p.desc)}</td>
+    <td class="num" data-l="Qty">${esc(p.qty)} ${esc(p.unit)}</td><td data-l="Job site">${esc(p.loc)}</td>
+    <td data-l="Ordered">${esc(fmtDate(p.date))}</td><td data-l="Status"><span class="tag ${esc((p.status||'').split(' ')[0])}">${esc(p.status)}</span></td>
+    <td data-l="Notes">${esc(p.notes)}</td>
+    <td data-l=""><div class="act"><button class="ghost" data-e="${esc(p.id)}">Edit</button><button class="ghost" data-d="${esc(p.id)}">Delete</button></div></td></tr>`).join('')
+    :`<tr><td colspan="9" class="empty">${parts.length?'No parts match these filters.':'No parts yet — add your first order above.'}</td></tr>`;
+  $('all').checked=rows.length>0&&rows.every(p=>sel.has(p.id));
+  quote();
+}
+function quoteRows(){
+  const base=sel.size?parts.filter(p=>sel.has(p.id)):filtered();
+  if($('qMerge').value==='1'){
+    const m=new Map();
+    for(const p of base){const k=(p.pn||'')+'|'+(p.unit||'');const o=m.get(k);if(o){o.qty=+o.qty+ +p.qty;if(p.loc&&!o.locs.includes(p.loc))o.locs.push(p.loc)}else m.set(k,{...p,qty:+p.qty,locs:p.loc?[p.loc]:[]})}
+    return[...m.values()].map(p=>({...p,loc:p.locs.join('; ')}));
+  }
+  return base;
+}
+function quote(){
+  const r=quoteRows(),f=$('qFor').value.trim();
+  $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:`Showing everything that matches your filters (${r.length} line${r.length===1?'':'s'}). Check boxes above to pick specific parts.`;
+  if(!r.length){$('qText').value='';return}
+  $('qText').value=`Quote request${f?' – '+f:''} (${fmtDate(today())})\n\n`+r.map((p,i)=>`${i+1}. ${p.pn} – ${p.desc||'(no equipment listed)'}\n   Qty: ${p.qty} ${p.unit}${p.loc?'   |   Job: '+p.loc:''}`).join('\n')+`\n\nTotal lines: ${r.length}\nPlease send pricing and availability. Thanks!`;
+}
+function fill(p){
+  editId=p?p.id:null;
+  $('pn').value=p?.pn||'';$('desc').value=p?.desc||'';$('qty').value=p?.qty??1;$('unit').value=p?.unit||'ea';
+  $('loc').value=p?.loc||'';$('date').value=p?.date||today();$('status').value=p?.status||'Ordered';$('notes').value=p?.notes||'';
+  $('saveBtn').textContent=p?'Update part':'Save part';$('cancelEdit').hidden=!p;
+}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p={id:editId,pn:$('pn').value.trim(),desc:$('desc').value.trim(),qty:$('qty').value,unit:$('unit').value,loc:$('loc').value.trim(),date:$('date').value,status:$('status').value,notes:$('notes').value.trim()};
+  const wasEdit=!!editId;$('saveBtn').disabled=true;
+  try{await put(p);$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
+  catch(err){$('saveMsg').textContent='Could not save – '+(err?.message||'try again')}
+  finally{$('saveBtn').disabled=false;setTimeout(()=>$('saveMsg').textContent='',3000)}
+});
+$('cancelEdit').addEventListener('click',()=>fill(null));
+$('pn').addEventListener('change',()=>{const v=$('pn').value.trim();if($('desc').value)return;const m=parts.filter(p=>p.pn===v).sort((a,b)=>b.created-a.created)[0];if(m){$('desc').value=m.desc||'';$('unit').value=m.unit||'ea'}});
+let pendingDel=null;
+$('tb').addEventListener('click',async e=>{
+  const t=e.target.closest('button,input');if(!t)return;
+  if(t.dataset.s){t.checked?sel.add(t.dataset.s):sel.delete(t.dataset.s);$('all').checked=filtered().every(p=>sel.has(p.id));quote()}
+  else if(t.dataset.e){fill(parts.find(p=>p.id===t.dataset.e));$('f').scrollIntoView({behavior:'smooth'});$('pn').focus({preventScroll:true})}
+  else if(t.dataset.d){
+    if(pendingDel!==t.dataset.d){pendingDel=t.dataset.d;t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';setTimeout(()=>{if(pendingDel===t.dataset.d){pendingDel=null;t.textContent='Delete';t.style.cssText=''}},4000);return}
+    pendingDel=null;sel.delete(t.dataset.d);try{await del(t.dataset.d)}catch{t.textContent='Failed'}
+  }
+});
+$('all').addEventListener('change',e=>{for(const p of filtered())e.target.checked?sel.add(p.id):sel.delete(p.id);render()});
+for(const id of['q','fLoc','fStatus'])$(id).addEventListener('input',render);
+for(const id of['qFor','qMerge'])$(id).addEventListener('input',quote);
+
+/* ---------- send ---------- */
+if(navigator.share)$('shareBtn').hidden=false;
+$('shareBtn').addEventListener('click',async()=>{
+  const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to send yet.';return}
+  try{await navigator.share({title:'Quote request',text:t})}catch{}
+});
+$('copyBtn').addEventListener('click',async()=>{
+  const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to copy yet.';return}
+  try{await navigator.clipboard.writeText(t);$('qMsg').textContent='Copied – paste it into a text or email.'}
+  catch{$('qText').select();$('qMsg').textContent='Press Ctrl/Cmd+C to copy the selected text.'}
+});
+$('csvBtn').addEventListener('click',async()=>{
+  const r=quoteRows();if(!r.length){$('qMsg').textContent='No parts in the list yet.';return}
+  const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[['Product #','Equipment','Qty','Unit','Job site','Date ordered','Status','Notes'],...r.map(p=>[p.pn,p.desc,p.qty,p.unit,p.loc,p.date,p.status,p.notes])].map(a=>a.map(c).join(',')).join('\r\n');
+  const name='quote-request-'+($('qFor').value.trim().replace(/[^a-z0-9]+/gi,'-').toLowerCase()||today())+'.csv';
+  const file=new File([csv],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('qMsg').textContent='Spreadsheet downloaded.';
+});
+}
