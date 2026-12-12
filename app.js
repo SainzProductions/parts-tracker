@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='6';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='7';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -146,7 +146,7 @@ for(const id of['q','fLoc','fStatus'])$(id).addEventListener('input',render);
 for(const id of['qFor','qMerge'])$(id).addEventListener('input',quote);
 
 /* ---------- send ---------- */
-if(navigator.share)$('shareBtn').hidden=false;
+if(navigator.share)$('shareBtn').hidden=false;$('emailBtn').addEventListener('click',()=>{const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to send yet.';return}const subj=$('qFor').value.trim();location.href='mailto:?'+(subj?'subject='+encodeURIComponent(subj)+'&':'')+'body='+encodeURIComponent(t)});
 $('shareBtn').addEventListener('click',async()=>{
   const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to send yet.';return}
   const subj=$('qFor').value.trim();try{await navigator.share(subj?{title:subj,text:t}:{text:t})}catch{}
