@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='9';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='10';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -102,7 +102,7 @@ function render(){
   quote();
 }
 function quoteRows(){
-  const base=sel.size?parts.filter(p=>sel.has(p.id)):filtered();
+  const base=parts.filter(p=>sel.has(p.id));
   if($('qMerge').value==='1'){
     const m=new Map();
     for(const p of base){const k=(p.pn||'')+'|'+(p.unit||'');const o=m.get(k);if(o){o.qty=+o.qty+ +p.qty;if(p.loc&&!o.locs.includes(p.loc))o.locs.push(p.loc)}else m.set(k,{...p,qty:+p.qty,locs:p.loc?[p.loc]:[]})}
@@ -112,7 +112,7 @@ function quoteRows(){
 }
 function quote(){
   const r=quoteRows(),f=$('qFor').value.trim();
-  $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:`Showing everything that matches your filters (${r.length} line${r.length===1?'':'s'}). Check boxes above to pick specific parts.`;
+  $('qInfo').textContent=sel.size?`${sel.size} checked order${sel.size>1?'s':''} in this list.`:'Pick a job site above, then check the parts you want quoted.';
   if(!r.length){$('qText').value='';return}
   $('qText').value=r.map((p,i)=>`${i+1}. ${p.pn} — Qty: ${p.qty}${p.unit&&p.unit!=='ea'?' '+p.unit:''}`).join('\n')+`\n\nPlease quote with availability. Thanks`;
 }
