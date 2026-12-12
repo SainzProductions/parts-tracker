@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='14';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='15';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -66,7 +66,7 @@ async function load(){
   loadCO();
 }
 /* ---------- customers & incoming orders ---------- */
-let customers=[],orders=[];
+let customers=[],orders=[],cSel='';
 const ORDER_URL=location.origin+location.pathname.replace(/[^/]*$/,'')+'order.html?c=';
 async function loadCO(){
   const[c,o]=await Promise.all([sb.from('customers').select('*').order('created_at',{ascending:true}),sb.from('orders').select('*').order('created_at',{ascending:false}).limit(200)]);
@@ -78,8 +78,13 @@ function orderText(o){return(o.items||[]).map((i,n)=>`${n+1}. ${i.pn} — Qty: $
 function renderCO(){
   const locs=uniq('loc'),picked=new Set([...document.querySelectorAll('#cSites input:checked')].map(i=>i.value));
   $('cSites').innerHTML=locs.length?locs.map(l=>`<label><input type="checkbox" value="${esc(l)}"${picked.has(l)?' checked':''}>${esc(l)}</label>`).join(''):'<span class="hint">Add parts with a job site first.</span>';
-  $('cList').innerHTML=customers.filter(c=>c.active).map(c=>`<div class="cust"><h3>${esc(c.name)}<span class="act"><button type="button" class="ghost" data-cc="${esc(c.id)}">Copy link</button><button type="button" class="ghost" data-cr="${esc(c.id)}">Remove</button></span></h3>
-    <span class="sites">Job sites: ${esc((c.sites||[]).join(', ')||'none')}</span><span class="link">${esc(ORDER_URL+c.token)}</span></div>`).join('')||'<p class="hint">No customers yet.</p>';
+  const act=customers.filter(c=>c.active).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!act.some(c=>c.id===cSel))cSel='';
+  $('cPickL').hidden=!act.length;
+  $('cPick').innerHTML=`<option value="">Select a customer (${act.length})</option>`+act.map(c=>`<option value="${esc(c.id)}"${c.id===cSel?' selected':''}>${esc(c.name)}</option>`).join('');
+  const c=act.find(x=>x.id===cSel);
+  $('cList').innerHTML=!act.length?'<p class="hint">No customers yet.</p>':c?`<div class="cust"><h3>${esc(c.name)}<span class="act"><button type="button" class="ghost" data-cc="${esc(c.id)}">Copy link</button><button type="button" class="ghost" data-cr="${esc(c.id)}">Remove</button></span></h3>
+    <span class="sites">Job sites: ${esc((c.sites||[]).join(', ')||'none')}</span><span class="link">${esc(ORDER_URL+c.token)}</span></div>`:'';
   const n=orders.filter(o=>o.status==='New').length;$('oNew').hidden=!n;$('oNew').textContent=n;
   $('oList').innerHTML=orders.map(o=>`<div class="ord ${esc(o.status)}"><h3>${esc(o.customer_name)} <span class="badge ${esc(o.status)}">${esc(o.status)}</span></h3>
     <span class="when">${esc(new Date(o.created_at).toLocaleString([], {month:'numeric',day:'numeric',year:'2-digit',hour:'numeric',minute:'2-digit'}))}</span>
@@ -91,15 +96,16 @@ $('cf').addEventListener('submit',async e=>{
   const name=$('cName').value.trim(),sites=[...document.querySelectorAll('#cSites input:checked')].map(i=>i.value);
   if(!name)return;if(!sites.length){$('cMsg').textContent='Pick at least one job site.';return}
   $('cBtn').disabled=true;
-  const{error}=await sb.from('customers').insert({name,sites});
+  const{data:nc,error}=await sb.from('customers').insert({name,sites}).select('id').single();
   $('cBtn').disabled=false;
   if(error){$('cMsg').textContent='Could not add – '+error.message;return}
   $('cName').value='';for(const i of document.querySelectorAll('#cSites input'))i.checked=false;
-  $('cMsg').textContent='Added. Copy the link below and send it to them.';setTimeout(()=>$('cMsg').textContent='',4000);
+  cSel=nc.id;$('cMsg').textContent='Added. Copy the link below and send it to them.';setTimeout(()=>$('cMsg').textContent='',4000);
   await loadCO();
 });
 let pendingC=null,pendingO=null;
 function arm(t,key,set){t.textContent='Confirm';t.style.borderColor='var(--red)';t.style.color='var(--red)';set(key);setTimeout(()=>{t.textContent=t.dataset.cr?'Remove':'Delete';t.style.cssText='';set(null)},4000)}
+$('cPick').addEventListener('change',e=>{cSel=e.target.value;renderCO()});
 $('cList').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   const c=customers.find(x=>x.id===(t.dataset.cc||t.dataset.cr));if(!c)return;
