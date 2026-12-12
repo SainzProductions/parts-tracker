@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Parts">
-<meta name="theme-color" content="#ffc20e">
+<meta name="theme-color" content="#fb4f14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#141414);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdad3,#333);--y:#ffc20e;--blk:#141414;--red:#c8321e}
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#141414);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdad3,#333);--y:#fb4f14;--blk:#141414;--red:#c8321e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -45,7 +45,7 @@ header p{margin:4px 0 0;font-weight:500}
 .stats span{display:block;font:500 13px Barlow;margin-top:4px}
 </style>
 <header><div class="wrap">
-  <div><h1>Parts tracker</h1><p>Log what's ordered, where it went, and send the list for a quote.</p><div class="who" id="who" hidden><span id="whoEmail"></span><button type="button" id="signOut">Sign out</button></div></div>
+  <div><h1>Parts Tracker</h1><p>Log what's ordered, where it went, and send the list for a quote.</p><div class="who" id="who" hidden><span id="whoEmail"></span><button type="button" id="signOut">Sign out</button></div></div>
   <div class="stats"><div><b id="sOrders">0</b><span>orders logged</span></div><div><b id="sParts">0</b><span>different parts</span></div><div><b id="sJobs">0</b><span>job sites</span></div></div>
 </div></header>
 <style>
@@ -162,7 +162,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
