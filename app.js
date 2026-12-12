@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};const APP_V='8';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
+const cfg=window.APP_CONFIG||{};const APP_V='9';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -76,6 +76,7 @@ async function del(id){const{error}=await sb.from('parts').delete().eq('id',id);
 $('date').value=today();
 function filtered(){
   const q=$('q').value.trim().toLowerCase(),l=$('fLoc').value,st=$('fStatus').value;
+  if(!l&&!q)return[];
   return parts.filter(p=>(!l||p.loc===l)&&(!st||p.status===st)&&(!q||[p.pn,p.desc,p.notes,p.loc].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
 }
@@ -86,7 +87,7 @@ function render(){
   $('pnList').innerHTML=pns.map(v=>`<option value="${esc(v)}">`).join('');
   $('locList').innerHTML=locs.map(v=>`<option value="${esc(v)}">`).join('');
   const cur=$('fLoc').value;
-  $('fLoc').innerHTML='<option value="">All job sites</option>'+locs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
+  $('fLoc').innerHTML='<option value="">None</option>'+locs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
   for(const id of [...sel]) if(!parts.some(p=>p.id===id)) sel.delete(id);
   const rows=filtered();
   $('tb').innerHTML=rows.length?rows.map(p=>`<tr>
@@ -96,7 +97,7 @@ function render(){
     <td data-l="Ordered">${esc(fmtDate(p.date))}</td><td data-l="Status"><span class="tag ${esc((p.status||'').split(' ')[0])}">${esc(p.status)}</span></td>
     <td data-l="Notes">${esc(p.notes)}</td>
     <td data-l=""><div class="act"><button class="ghost" data-e="${esc(p.id)}">Edit</button><button class="ghost" data-d="${esc(p.id)}">Delete</button></div></td></tr>`).join('')
-    :`<tr><td colspan="9" class="empty">${parts.length?'No parts match these filters.':'No parts yet — add your first order above.'}</td></tr>`;
+    :`<tr><td colspan="9" class="empty">${!parts.length?'No parts yet — add your first order above.':(!$('fLoc').value&&!$('q').value.trim())?'Pick a job site above to see its parts, or search by product #.':'No parts match these filters.'}</td></tr>`;
   $('all').checked=rows.length>0&&rows.every(p=>sel.has(p.id));
   quote();
 }
@@ -125,7 +126,7 @@ $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const p={id:editId,pn:$('pn').value.trim(),desc:$('desc').value.trim(),qty:$('qty').value,unit:$('unit').value,loc:$('loc').value.trim(),date:$('date').value,status:$('status').value,notes:$('notes').value.trim()};
   const wasEdit=!!editId;$('saveBtn').disabled=true;
-  try{await put(p);$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
+  try{await put(p);$('fLoc').value=p.loc;render();$('saveMsg').textContent=wasEdit?'Updated.':'Saved.';fill(null);if(!wasEdit){$('loc').value=p.loc;$('date').value=p.date}$('pn').focus()}
   catch(err){$('saveMsg').textContent='Could not save – '+(err?.message||'try again')}
   finally{$('saveBtn').disabled=false;setTimeout(()=>$('saveMsg').textContent='',3000)}
 });
