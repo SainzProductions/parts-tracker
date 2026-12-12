@@ -151,7 +151,8 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
   </div>
   <textarea id="qText" readonly aria-label="Quote request text"></textarea>
   <div class="row">
-    <button type="button" id="shareBtn" hidden>Share…</button>
+    <button type="button" id="emailBtn">Email</button>
+    <button type="button" class="ghost" id="shareBtn" hidden>Share…</button>
     <button type="button" class="ghost" id="copyBtn">Copy text</button>
     <button type="button" class="ghost" id="csvBtn">Spreadsheet (.csv)</button>
     <span id="qMsg" role="status"></span>
@@ -161,7 +162,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--b
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="config.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
