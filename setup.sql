@@ -28,3 +28,7 @@ create policy "own parts select" on public.parts for select to authenticated usi
 create policy "own parts insert" on public.parts for insert to authenticated with check (user_id = auth.uid());
 create policy "own parts update" on public.parts for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own parts delete" on public.parts for delete to authenticated using (user_id = auth.uid());
+
+-- Let signed-in users reach the table through the app's API (row-level security above still limits them to their own rows).
+grant select, insert, update, delete on public.parts to authenticated;
+revoke all on public.parts from anon;

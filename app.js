@@ -9,7 +9,7 @@ let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 /* ---------- setup / auth ---------- */
 function show(which){$('auth').hidden=which!=='auth';$('app').hidden=which!=='app';$('who').hidden=which!=='app'}
 function aMsg(t,err){$('aMsg').textContent=t;$('aMsg').className=err?'err':''}
-if(!window.supabase||!cfg.SUPABASE_URL||cfg.SUPABASE_URL.startsWith('PASTE')){
+if(!window.supabase||!cfg.SUPABASE_URL||/PASTE/.test(cfg.SUPABASE_URL+cfg.SUPABASE_ANON_KEY)){
   show('auth');$('af').hidden=true;$('aTitle').textContent='Almost ready';
   $('aSub').textContent='This app isn\'t connected to its database yet. Add the Supabase URL and key to config.js.';
 }else{
