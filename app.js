@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+m}/${+d}/${y.slice(2)}`};
-const cfg=window.APP_CONFIG||{};
+const cfg=window.APP_CONFIG||{};const APP_V='6';fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(h=>{const m=h.match(/app\.js\?v=(\d+)/);if(m&&m[1]!==APP_V)location.replace(location.pathname+'?v='+m[1])}).catch(()=>{});
 let sb=null,user=null,parts=[],sel=new Set(),editId=null,signup=false;
 
 /* ---------- setup / auth ---------- */
@@ -149,7 +149,7 @@ for(const id of['qFor','qMerge'])$(id).addEventListener('input',quote);
 if(navigator.share)$('shareBtn').hidden=false;
 $('shareBtn').addEventListener('click',async()=>{
   const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to send yet.';return}
-  try{await navigator.share({title:$('qFor').value.trim()||'Quote request',text:t})}catch{}
+  const subj=$('qFor').value.trim();try{await navigator.share(subj?{title:subj,text:t}:{text:t})}catch{}
 });
 $('copyBtn').addEventListener('click',async()=>{
   const t=$('qText').value;if(!t){$('qMsg').textContent='Nothing to copy yet.';return}
@@ -162,7 +162,7 @@ $('csvBtn').addEventListener('click',async()=>{
   const csv=[['Product #','Qty'],...r.map(p=>[p.pn,p.qty+(p.unit&&p.unit!=='ea'?' '+p.unit:'')])].map(a=>a.map(c).join(',')).join('\r\n');
   const name='quote-request-'+($('qFor').value.trim().replace(/[^a-z0-9]+/gi,'-').toLowerCase()||today())+'.csv';
   const file=new File([csv],name,{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const subj=$('qFor').value.trim();if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share(subj?{files:[file],title:subj}:{files:[file]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('qMsg').textContent='Spreadsheet downloaded.';
 });
